@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lista de Compras</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f8ff;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: #0077cc;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 10px;
+    }
+    th, td {
+      padding: 8px;
+      border: 1px solid #ccc;
+      text-align: center;
+    }
+    input {
+      width: 90%;
+      padding: 6px;
+      font-size: 1rem;
+    }
+    button {
+      padding: 5px 10px;
+      font-size: 1rem;
+      background-color: #0077cc;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #005fa3;
+    }
+    .acoes {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    #total-geral {
+      font-size: 1.2rem;
+      font-weight: bold;
+      text-align: center;
+    }
+    @media (max-width: 600px) {
+      table, thead, tbody, th, td, tr {
+        display: block;
+      }
+      thead {
+        display: none;
+      }
+      td {
+        position: relative;
+        padding-left: 50%;
+        text-align: left;
+        border: none;
+        border-bottom: 1px solid #ccc;
+      }
+      td::before {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        width: 45%;
+        white-space: nowrap;
+        font-weight: bold;
+      }
+      td:nth-child(1)::before { content: "Qtd"; }
+      td:nth-child(2)::before { content: "Produto"; }
+      td:nth-child(3)::before { content: "Valor"; }
+      td:nth-child(4)::before { content: "Total"; }
+      td:nth-child(5)::before { content: "Ação"; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Lista de Compras</h1>
+
+  <div class="acoes">
+    <button onclick="adicionarItem()">Adicionar Produto</button>
+    <button onclick="reiniciarLista()">Reiniciar Lista</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Qtd</th>
+        <th>Produto</th>
+        <th>Valor</th>
+        <th>Total</th>
+        <th>Ação</th>
+      </tr>
+    </thead>
+    <tbody id="corpo-tabela"></tbody>
+  </table>
+
+  <div id="total-geral">Total Geral: R$ 0,00</div>
+
+  <script>
+    const listaItens = [
+      "Arroz", "Feijão", "Macarrão", "Farinha de Mandioca", "Farinha de Trigo",
+      "Fubá", "Café", "Óleo de Soja", "Leite", "Açúcar", "Sal",
+      "Ovos", "Biscoito", "Detergente Líquido", "Sabão em Barra", "Desinfetante",
+      "Água Sanitária", "Esponja", "Sabão em Pó", "Papel Higiênico", "Papel Toalha",
+      "Saco de Lixo", "Carne Moída", "Coxão Mole", "Bisteca Suína", "Lombo Suíno",
+      "Peito de Frango", "Coxa e Sobrecoxa", "Queijo", "Presunto", "Iogurte", "Nata"
+    ];
+
+    const tabela = document.getElementById("corpo-tabela");
+    const totalGeral = document.getElementById("total-geral");
+
+    function adicionarItem(nome = "") {
+      const linha = document.createElement("tr");
+
+      linha.innerHTML = `
+        <td><input type="number" class="qtd" min="0" value="" oninput="calcularTotal()" /></td>
+        <td><input type="text" value="${nome}" /></td>
+        <td><input type="number" class="valor" min="0" step="0.01" value="" oninput="calcularTotal()" /></td>
+        <td class="soma">R$ 0,00</td>
+        <td><button onclick="removerItem(this)">❌</button></td>
+      `;
+
+      tabela.appendChild(linha);
+    }
+
+    function removerItem(botao) {
+      botao.closest("tr").remove();
+      calcularTotal();
+      salvarDados();
+    }
+
+    function calcularTotal() {
+      let total = 0;
+      const linhas = tabela.querySelectorAll("tr");
+      linhas.forEach(linha => {
+        const qtd = parseFloat(linha.children[0].children[0].value) || 0;
+        const val = parseFloat(linha.children[2].children[0].value) || 0;
+        const soma = qtd * val;
+        linha.children[3].textContent = `R$ ${soma.toFixed(2)}`;
+        total += soma;
+      });
+      totalGeral.textContent = `Total Geral: R$ ${total.toFixed(2)}`;
+      salvarDados();
+    }
+
+    function salvarDados() {
+      const dados = [];
+      const linhas = tabela.querySelectorAll("tr");
+      linhas.forEach(linha => {
+        const nome = linha.children[1].children[0].value;
+        const qtd = linha.children[0].children[0].value;
+        const valor = linha.children[2].children[0].value;
+        dados.push({ nome, qtd, valor });
+      });
+      localStorage.setItem("listaDeCompras", JSON.stringify(dados));
+    }
+
+    function carregarDados() {
+      const dados = JSON.parse(localStorage.getItem("listaDeCompras"));
+      if (dados && dados.length > 0) {
+        dados.forEach(item => {
+          adicionarItem(item.nome);
+          const linha = tabela.lastElementChild;
+          linha.children[0].children[0].value = item.qtd || "";
+          linha.children[2].children[0].value = item.valor || "";
+        });
+      } else {
+        listaItens.forEach(nome => adicionarItem(nome));
+      }
+      calcularTotal();
+    }
+
+    function reiniciarLista() {
+      const linhas = tabela.querySelectorAll("tr");
+      linhas.forEach(linha => {
+        linha.children[0].children[0].value = "";
+        linha.children[2].children[0].value = "";
+      });
+      calcularTotal();
+      salvarDados();
+    }
+
+    window.onload = carregarDados;
+  </script>
+
+</body>
+</html>
